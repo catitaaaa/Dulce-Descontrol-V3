@@ -96,7 +96,6 @@
 
                     <div class="pt-4 border-t border-gray-100">
                         <label class="block text-sm font-bold text-gray-700 mb-3">Método de Entrega</label>
-                        <!-- Cambio para móvil: grid-cols-1 para apilarlos, sm:grid-cols-2 para PC -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                             <!-- Retiro -->
                             <label class="cursor-pointer">
@@ -148,6 +147,12 @@
                                 <label class="block text-xs font-bold text-gray-500 mb-1">Fecha de Entrega *</label>
                                 <input type="date" id="fecha" required class="w-full h-[44px] sm:h-[46px] border-2 border-gray-200 px-4 rounded-xl focus:border-primary outline-none text-sm font-bold text-gray-600">
                             </div>
+
+                            <!-- NUEVO: CAMPO DIRECCIÓN OCULTO POR DEFECTO -->
+                            <div id="contenedor-direccion" class="hidden sm:col-span-2">
+                                <label class="block text-xs font-bold text-gray-500 mb-1">Dirección de Envío *</label>
+                                <input type="text" id="direccion" placeholder="Calle, Número, Comuna, Depto..." class="w-full h-[44px] sm:h-[46px] border-2 border-gray-200 px-4 rounded-xl focus:border-primary outline-none text-sm font-medium">
+                            </div>
                         </div>
                     </div>
 
@@ -155,13 +160,11 @@
                         <label class="block text-sm font-bold text-gray-700 mb-2">Notas especiales (Dedicatorias, colores, alergias)</label>
                         <textarea id="notas" rows="3" placeholder="Ej: Que diga 'Feliz Cumpleaños Mamá' en color rosado..." class="w-full border-2 border-gray-200 p-3 rounded-xl focus:border-primary outline-none text-sm resize-none"></textarea>
                         
-                        <!-- Cambio para móvil: flex-col en celular, sm:flex-row en PC -->
                         <div class="mt-4 bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div>
                                 <span class="block text-sm font-bold text-gray-700">Foto de Referencia</span>
                                 <span class="text-[10px] text-gray-500">¿Tienes un diseño en mente? Sube la foto aquí.</span>
                             </div>
-                            <!-- Botón ancho completo en móvil -->
                             <label class="w-full sm:w-auto flex justify-center items-center bg-white border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm sm:text-xs font-bold cursor-pointer hover:bg-gray-100 transition-colors shrink-0">
                                 <span class="material-symbols-outlined text-sm align-middle mr-1">upload</span> Subir
                                 <input type="file" id="foto-ref" accept="image/*" class="hidden" onchange="cargarPrevisualizacionUsuario(event)">
@@ -293,10 +296,24 @@
             if(porciones === 20) incrementoTamano = 5000;
             if(porciones === 30) incrementoTamano = 10000;
 
-            // Extrae costo de entrega a domicilio
+            // Extrae costo de entrega a domicilio y muestra/oculta dirección
             const tipoEntrega = document.querySelector('input[name="tipo_entrega"]:checked').value;
             let costoEnvio = 0;
-            if(tipoEntrega === "Domicilio") costoEnvio = 4500;
+            const contDireccion = document.getElementById('contenedor-direccion');
+            const inpDireccion = document.getElementById('direccion');
+
+            if(tipoEntrega === "Domicilio") {
+                costoEnvio = 4500;
+                if(contDireccion) { 
+                    contDireccion.classList.remove('hidden'); 
+                    inpDireccion.required = true; 
+                }
+            } else {
+                if(contDireccion) { 
+                    contDireccion.classList.add('hidden'); 
+                    inpDireccion.required = false; 
+                }
+            }
 
             // Nuevo Precio Total que incluye el costo de envío
             let precioTotal = precioBase + incrementoTamano + costoEnvio;
@@ -310,7 +327,6 @@
             document.getElementById('resumen-torta').innerText = nombreTorta;
             document.getElementById('resumen-porciones').innerText = porciones + "p";
             
-            // Actualiza el texto del envío en el resumen
             document.getElementById('resumen-envio').innerText = costoEnvio > 0 ? "+$4.500" : "Gratis";
             document.getElementById('resumen-total').innerText = "$" + precioTotal.toLocaleString('es-CL');
         }
@@ -348,6 +364,13 @@
             const tipoEntrega = document.querySelector('input[name="tipo_entrega"]:checked').value;
             const notas = document.getElementById('notas').value;
             
+            // Extraer dirección si es envío
+            let direccionInfo = "";
+            if (tipoEntrega === "Domicilio") {
+                const direcValor = document.getElementById('direccion').value;
+                direccionInfo = ` | Dir: ${direcValor}`;
+            }
+
             const totalText = document.getElementById('resumen-total').innerText;
             const precioTotal = parseInt(totalText.replace(/[^0-9]/g, ''));
 
@@ -361,9 +384,9 @@
                 fecha: fecha,
                 torta: torta,
                 entrega: tipoEntrega,
-                resumen: `${torta} (${forma}, ${porciones}p)`,
+                resumen: `${torta} (${forma}, ${porciones}p)${direccionInfo}`,
                 notas: notas,
-                precio: precioTotal, // Aquí ya se guarda el precio que calculamos sumando el delivery
+                precio: precioTotal,
                 estado: "Cotizado",
                 img: imagenSeleccionadaFinal
             };
